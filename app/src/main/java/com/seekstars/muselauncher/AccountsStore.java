@@ -23,6 +23,9 @@ public class AccountsStore {
     private static final String KEY_DOWNLOAD_TREE_URI = "download_tree_uri";
     private static final String KEY_LAST_UPDATE_CHECK = "last_update_check_ms";
     private static final String KEY_SKIPPED_UPDATE_TAG = "skipped_update_tag";
+    private static final String KEY_AUTO_APPROVE = "auto_approve";
+    private static final String KEY_AUTO_APPROVE_LEVEL = "auto_approve_level";
+    private static final String KEY_TASK_BOARD_ENABLED = "task_board_enabled";
 
     private final KeyValueStore prefs;
     private final List<Account> accounts = new ArrayList<>();
@@ -204,5 +207,37 @@ public class AccountsStore {
 
     public void setSkippedUpdateTag(String tag) {
         prefs.putString(KEY_SKIPPED_UPDATE_TAG, tag == null ? "" : tag.trim());
+    }
+
+    /** 自动审批助手等级（0=关闭，1=仅当前页，2=多账号同步，3=全后台保活；默认 0） */
+    public int getAutoApproveLevel() {
+        long stored = prefs.getLong(KEY_AUTO_APPROVE_LEVEL, -1L);
+        if (stored >= 0L) return AutoApproveHelper.clampLevel((int) stored);
+        return prefs.getBoolean(KEY_AUTO_APPROVE, false)
+                ? AutoApproveHelper.LEVEL_FOREGROUND
+                : AutoApproveHelper.LEVEL_OFF;
+    }
+
+    public void setAutoApproveLevel(int level) {
+        int clamped = AutoApproveHelper.clampLevel(level);
+        prefs.putLong(KEY_AUTO_APPROVE_LEVEL, clamped);
+        prefs.putBoolean(KEY_AUTO_APPROVE, clamped > AutoApproveHelper.LEVEL_OFF);
+    }
+
+    public boolean isAutoApproveEnabled() {
+        return getAutoApproveLevel() > AutoApproveHelper.LEVEL_OFF;
+    }
+
+    public void setAutoApproveEnabled(boolean enabled) {
+        setAutoApproveLevel(enabled ? AutoApproveHelper.LEVEL_FOREGROUND : AutoApproveHelper.LEVEL_OFF);
+    }
+
+    /** 主任务面板是否开启（默认关闭，仅在全局设置主动开启后启用任务探针与面板入口） */
+    public synchronized boolean isTaskBoardEnabled() {
+        return prefs.getBoolean(KEY_TASK_BOARD_ENABLED, false);
+    }
+
+    public synchronized void setTaskBoardEnabled(boolean enabled) {
+        prefs.putBoolean(KEY_TASK_BOARD_ENABLED, enabled);
     }
 }

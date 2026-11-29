@@ -15,6 +15,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -28,6 +29,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.util.Base64;
@@ -170,6 +172,30 @@ public class MainActivity extends AppCompatActivity {
     private TextView textDownloadSaved;
     private ProgressBar downloadProgressBar;
     private TextView btnOpenDownload;
+    private View btnGlobalSettings;
+    private ImageView globalSettingsIcon;
+    private TextView globalSettingsTitle;
+    private TextView globalSettingsBadge;
+    private int autoApproveLevel;
+    private Dialog globalSettingsDialog;
+    private View updateBadgeDot;
+    private TextView updateVersionSub;
+    private final TaskBoardStore taskBoard = new TaskBoardStore();
+    private boolean taskBoardEnabled;
+    private boolean showingTaskTab;
+    private boolean taskListDirty = true;
+    private View railTaskWrap;
+    private ImageButton btnRailTasks;
+    private TextView railTaskBadge;
+    private View drawerTabBar;
+    private TextView tabAccounts;
+    private TextView tabTasks;
+    private View accountListWrap;
+    private View taskBoardPanel;
+    private TextView taskBoardSummary;
+    private TextView btnClearAllTasks;
+    private TextView taskBoardEmpty;
+    private LinearLayout taskList;
     private View downloadDirCard;
     private TextView downloadDirTitle;
     private TextView downloadDirPath;
@@ -177,8 +203,6 @@ public class MainActivity extends AppCompatActivity {
     private TextView btnResetDownloadDir;
     private View updateCard;
     private TextView updateCardTitle;
-    private View updateBadgeDot;
-    private TextView updateVersionSub;
     private TextView btnCheckUpdate;
     private ActivityResultLauncher<Uri> pickDownloadDirLauncher;
     private ActivityResultLauncher<Intent> installPermissionLauncher;
@@ -218,7 +242,7 @@ public class MainActivity extends AppCompatActivity {
         if (inBackground && !isFinishing() && !isDestroyed()) {
             AvatarStore.trimMemory();
             AvatarTile.trimMemory();
-            evictInactiveWebViews();
+            evictInactiveWebViews(true);
         }
     };
 
@@ -328,16 +352,13 @@ public class MainActivity extends AppCompatActivity {
         textDownloadSaved = findViewById(R.id.textDownloadSaved);
         downloadProgressBar = findViewById(R.id.downloadProgressBar);
         btnOpenDownload = findViewById(R.id.btnOpenDownload);
-        downloadDirCard = findViewById(R.id.downloadDirCard);
-        downloadDirTitle = findViewById(R.id.downloadDirTitle);
-        downloadDirPath = findViewById(R.id.downloadDirPath);
-        btnPickDownloadDir = findViewById(R.id.btnPickDownloadDir);
-        btnResetDownloadDir = findViewById(R.id.btnResetDownloadDir);
-        updateCard = findViewById(R.id.updateCard);
-        updateCardTitle = findViewById(R.id.updateCardTitle);
+        btnGlobalSettings = findViewById(R.id.btnGlobalSettings);
+        globalSettingsIcon = findViewById(R.id.globalSettingsIcon);
+        globalSettingsTitle = findViewById(R.id.globalSettingsTitle);
+        globalSettingsBadge = findViewById(R.id.globalSettingsBadge);
+        autoApproveLevel = store.getAutoApproveLevel();
         updateBadgeDot = findViewById(R.id.updateBadgeDot);
         updateVersionSub = findViewById(R.id.updateVersionSub);
-        btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
         if (downloadBanner != null) {
             downloadBanner.setOnClickListener(v -> {
                 if (bannerDownloadToken != null) return;
@@ -389,8 +410,10 @@ public class MainActivity extends AppCompatActivity {
                 checkForUpdates(true);
             }
         };
-        if (btnCheckUpdate != null) btnCheckUpdate.setOnClickListener(updateClickListener);
-        if (updateCard != null) updateCard.setOnClickListener(updateClickListener);
+        if (btnGlobalSettings != null) {
+            btnGlobalSettings.setOnClickListener(v -> showGlobalSettingsDialog());
+        }
+        refreshGlobalSettingsBadgeUi();
         refreshDownloadDirUi();
         refreshUpdateCardUi();
         // 冷启动满 24 小时延迟 3.5 秒静默检查一次更新，避免与首屏网页加载争抢带宽
@@ -410,6 +433,56 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnEmptyAdd).setOnClickListener(v -> addAccount());
         btnFullscreen.setOnClickListener(v -> enterFullscreen());
         setupBackToMuseButton();
+        taskBoardEnabled = store.isTaskBoardEnabled();
+        railTaskWrap = findViewById(R.id.railTaskWrap);
+        btnRailTasks = findViewById(R.id.btnRailTasks);
+        railTaskBadge = findViewById(R.id.railTaskBadge);
+        drawerTabBar = findViewById(R.id.drawerTabBar);
+        tabAccounts = findViewById(R.id.tabAccounts);
+        tabTasks = findViewById(R.id.tabTasks);
+        accountListWrap = findViewById(R.id.accountListWrap);
+        taskBoardPanel = findViewById(R.id.taskBoardPanel);
+        taskBoardSummary = findViewById(R.id.taskBoardSummary);
+        btnClearAllTasks = findViewById(R.id.btnClearAllTasks);
+        taskBoardEmpty = findViewById(R.id.taskBoardEmpty);
+        taskList = findViewById(R.id.taskList);
+        if (btnRailTasks != null) {
+            btnRailTasks.setOnClickListener(v -> {
+                showingTaskTab = true;
+                refreshTaskBoardVisibility();
+                renderTaskBoard(true);
+                drawerLayout.openDrawer(drawerContent);
+            });
+        }
+        if (tabAccounts != null) {
+            tabAccounts.setOnClickListener(v -> {
+                showingTaskTab = false;
+                refreshTaskBoardVisibility();
+            });
+        }
+        if (tabTasks != null) {
+            tabTasks.setOnClickListener(v -> {
+                showingTaskTab = true;
+                refreshTaskBoardVisibility();
+                renderTaskBoard(true);
+            });
+        }
+        if (btnClearAllTasks != null) {
+            btnClearAllTasks.setOnClickListener(v -> {
+                if (taskBoard.clearAll() > 0) {
+                    renderTaskBoard(true);
+                    toast("已清空任务面板");
+                }
+            });
+        }
+        drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerOpened(@NonNull View drawerView) {
+                if (drawerView == drawerContent && taskBoardEnabled && showingTaskTab && taskListDirty) {
+                    renderTaskBoard(true);
+                }
+            }
+        });
         applyThemeToNativeUi();
 
         // 加载失败遮罩：重试按钮重新加载当前账号页面
@@ -652,6 +725,252 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void showGlobalSettingsDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        if (globalSettingsDialog != null && globalSettingsDialog.isShowing()) {
+            try { globalSettingsDialog.dismiss(); } catch (Exception ignored) {}
+        }
+        Context tc = themedContext();
+        View content = LayoutInflater.from(tc).inflate(R.layout.dialog_global_settings, null);
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = Math.min((int) (getResources().getDisplayMetrics().widthPixels * 0.90f), dp(420));
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        TextView gsThemeSub = content.findViewById(R.id.gsThemeSub);
+        TextView gsBtnTheme = content.findViewById(R.id.gsBtnTheme);
+        TextView gsAutoApproveBadge = content.findViewById(R.id.gsAutoApproveBadge);
+        android.widget.RadioGroup gsGroup = content.findViewById(R.id.gsAutoApproveGroup);
+        TextView gsDownloadPath = content.findViewById(R.id.gsDownloadPath);
+        TextView gsBtnResetDir = content.findViewById(R.id.gsBtnResetDir);
+        TextView gsBtnPickDir = content.findViewById(R.id.gsBtnPickDir);
+        TextView gsUpdateSub = content.findViewById(R.id.gsUpdateSub);
+        TextView gsBtnCheckUpdate = content.findViewById(R.id.gsBtnCheckUpdate);
+        TextView gsBtnClose = content.findViewById(R.id.gsBtnClose);
+
+        // 同步主题文案
+        if (gsThemeSub != null) {
+            gsThemeSub.setText(darkTheme ? "当前：夜间模式（实时同步网页）" : "当前：日间模式（实时同步网页）");
+        }
+        if (gsBtnTheme != null) {
+            gsBtnTheme.setText(darkTheme ? "切到日间" : "切到夜间");
+            gsBtnTheme.setOnClickListener(v -> {
+                setDarkTheme(!darkTheme, true);
+                dialog.dismiss();
+                showGlobalSettingsDialog();
+            });
+        }
+
+        // 同步自动审批分级
+        final boolean[] suppress = { true };
+        int checkId = autoApproveLevel == AutoApproveHelper.LEVEL_FULL_BACKGROUND ? R.id.gsRbL3
+                : autoApproveLevel == AutoApproveHelper.LEVEL_MULTI_ACCOUNT ? R.id.gsRbL2
+                : autoApproveLevel == AutoApproveHelper.LEVEL_FOREGROUND ? R.id.gsRbL1
+                : R.id.gsRbL0;
+        if (gsGroup != null) gsGroup.check(checkId);
+        if (gsAutoApproveBadge != null) {
+            gsAutoApproveBadge.setText(autoApproveLevel == AutoApproveHelper.LEVEL_OFF
+                    ? "关闭"
+                    : "L" + autoApproveLevel + " · " + AutoApproveHelper.levelShortName(autoApproveLevel));
+        }
+        suppress[0] = false;
+        if (gsGroup != null) {
+            gsGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                if (suppress[0]) return;
+                int chosen = checkedId == R.id.gsRbL3 ? AutoApproveHelper.LEVEL_FULL_BACKGROUND
+                        : checkedId == R.id.gsRbL2 ? AutoApproveHelper.LEVEL_MULTI_ACCOUNT
+                        : checkedId == R.id.gsRbL1 ? AutoApproveHelper.LEVEL_FOREGROUND
+                        : AutoApproveHelper.LEVEL_OFF;
+                if (chosen == autoApproveLevel) return;
+                if (autoApproveLevel == AutoApproveHelper.LEVEL_OFF && chosen > AutoApproveHelper.LEVEL_OFF) {
+                    new AlertDialog.Builder(this)
+                            .setTitle("开启自动审批助手")
+                            .setMessage("即将开启 L" + chosen + " · " + AutoApproveHelper.levelShortName(chosen)
+                                    + "。\n\n应用会在 muse.ai 页面自动点击「始终允许 / 允许 / 审核」等审批按钮（拒绝族和历史记录不会被点击）。可随时在全局设置中降级或关闭。")
+                            .setNegativeButton(R.string.btn_cancel, (d, w) -> {
+                                suppress[0] = true;
+                                group.check(R.id.gsRbL0);
+                                suppress[0] = false;
+                            })
+                            .setPositiveButton("开启", (d, w) -> {
+                                setAutoApproveLevel(chosen);
+                                if (gsAutoApproveBadge != null) {
+                                    gsAutoApproveBadge.setText("L" + chosen + " · " + AutoApproveHelper.levelShortName(chosen));
+                                }
+                            })
+                            .show();
+                } else {
+                    setAutoApproveLevel(chosen);
+                    if (gsAutoApproveBadge != null) {
+                        gsAutoApproveBadge.setText(chosen == AutoApproveHelper.LEVEL_OFF
+                                ? "关闭"
+                                : "L" + chosen + " · " + AutoApproveHelper.levelShortName(chosen));
+                    }
+                }
+            });
+        }
+
+        // 主任务面板（跨账号简报，默认关闭）
+        TextView gsTaskBoardSub = content.findViewById(R.id.gsTaskBoardSub);
+        TextView gsBtnTaskBoard = content.findViewById(R.id.gsBtnTaskBoard);
+        Runnable refreshTaskBoardCard = () -> {
+            Context cardCtx = themedContext();
+            if (taskBoardEnabled) {
+                if (gsTaskBoardSub != null) {
+                    gsTaskBoardSub.setText("已开启 · 实时汇总各账号进行中 / 待审核 / 已完成对话（点击卡片直达并移除）");
+                }
+                if (gsBtnTaskBoard != null) {
+                    gsBtnTaskBoard.setText("已开启");
+                    gsBtnTaskBoard.setBackground(ContextCompat.getDrawable(cardCtx, R.drawable.bg_blue_btn));
+                    gsBtnTaskBoard.setTextColor(0xFFFFFFFF);
+                }
+            } else {
+                if (gsTaskBoardSub != null) {
+                    gsTaskBoardSub.setText("已关闭 · 不注入任务监听脚本，侧边栏不显示入口");
+                }
+                if (gsBtnTaskBoard != null) {
+                    gsBtnTaskBoard.setText("已关闭");
+                    gsBtnTaskBoard.setBackground(ContextCompat.getDrawable(cardCtx, R.drawable.bg_editbtn));
+                    gsBtnTaskBoard.setTextColor(ContextCompat.getColor(cardCtx, R.color.btn_gray_text));
+                }
+            }
+        };
+        refreshTaskBoardCard.run();
+        if (gsBtnTaskBoard != null) {
+            gsBtnTaskBoard.setOnClickListener(v -> {
+                setTaskBoardEnabled(!taskBoardEnabled);
+                refreshTaskBoardCard.run();
+            });
+        }
+
+        // 同步下载目录
+        String treeUri = store.getDownloadTreeUri();
+        boolean hasCustomDir = treeUri != null && !treeUri.isEmpty();
+        if (gsDownloadPath != null) {
+            gsDownloadPath.setText(hasCustomDir
+                    ? MediaDownloadHelper.formatTreeUriDisplay(treeUri)
+                    : getString(R.string.drawer_download_dir_default));
+        }
+        if (gsBtnResetDir != null) {
+            gsBtnResetDir.setVisibility(hasCustomDir ? View.VISIBLE : View.GONE);
+            gsBtnResetDir.setOnClickListener(v -> {
+                resetDownloadDir();
+                if (gsDownloadPath != null) gsDownloadPath.setText(R.string.drawer_download_dir_default);
+                gsBtnResetDir.setVisibility(View.GONE);
+            });
+        }
+        if (gsBtnPickDir != null) {
+            gsBtnPickDir.setOnClickListener(v -> {
+                dialog.dismiss();
+                openDownloadDirPicker();
+            });
+        }
+
+        // 同步版本更新
+        if (gsUpdateSub != null) {
+            gsUpdateSub.setText(availableUpdate != null
+                    ? getString(R.string.drawer_update_available, availableUpdate.versionName)
+                    : "当前版本 v" + BuildConfig.VERSION_NAME);
+        }
+        if (gsBtnCheckUpdate != null) {
+            if (availableUpdate != null) {
+                gsBtnCheckUpdate.setText(R.string.drawer_update_go);
+                gsBtnCheckUpdate.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_editbtn_ok));
+                gsBtnCheckUpdate.setTextColor(Color.WHITE);
+            }
+            gsBtnCheckUpdate.setOnClickListener(v -> {
+                dialog.dismiss();
+                if (availableUpdate != null) showUpdateDialog(availableUpdate);
+                else checkForUpdates(true);
+            });
+        }
+
+        if (gsBtnClose != null) gsBtnClose.setOnClickListener(v -> dialog.dismiss());
+        globalSettingsDialog = dialog;
+        dialog.show();
+    }
+
+    private boolean shouldKeepInactiveWebViewAlive(long accountId) {
+        return autoApproveLevel >= AutoApproveHelper.LEVEL_MULTI_ACCOUNT
+                || (taskBoardEnabled && taskBoard.hasRunningTask(accountId));
+    }
+
+    private void setAutoApproveLevel(int level) {
+        int clamped = AutoApproveHelper.clampLevel(level);
+        autoApproveLevel = clamped;
+        store.setAutoApproveLevel(clamped);
+        refreshGlobalSettingsBadgeUi();
+        String js = AutoApproveHelper.buildSyncScript(clamped);
+        for (Map.Entry<Long, WebView> en : webViews.snapshot().entrySet()) {
+            long accId = en.getKey();
+            WebView wv = en.getValue();
+            if (wv == null) continue;
+            if (wv != currentWebView) {
+                boolean keepAlive = shouldKeepInactiveWebViewAlive(accId);
+                wv.setVisibility(keepAlive ? View.INVISIBLE : View.GONE);
+                if (keepAlive) wv.onResume();
+                else wv.onPause();
+            }
+            if (wv.getUrl() == null || MuseUrlHelper.isMusePage(wv.getUrl())) {
+                wv.evaluateJavascript(js, null);
+            }
+        }
+        if (clamped == AutoApproveHelper.LEVEL_OFF) {
+            toast("已关闭自动审批助手");
+        } else {
+            toast("自动审批已设为 L" + clamped + " · " + AutoApproveHelper.levelShortName(clamped));
+        }
+    }
+
+    private void setTaskBoardEnabled(boolean enabled) {
+        if (taskBoardEnabled == enabled) return;
+        taskBoardEnabled = enabled;
+        store.setTaskBoardEnabled(enabled);
+        if (!enabled) {
+            showingTaskTab = false;
+            taskBoard.clearAll();
+        }
+        String js = TaskProbeHelper.buildSyncScript(enabled);
+        for (Map.Entry<Long, WebView> en : webViews.snapshot().entrySet()) {
+            long accId = en.getKey();
+            WebView wv = en.getValue();
+            if (wv == null) continue;
+            if (wv != currentWebView && !shouldKeepInactiveWebViewAlive(accId)) {
+                wv.setVisibility(View.GONE);
+                wv.onPause();
+            }
+            if (wv.getUrl() == null || MuseUrlHelper.isMusePage(wv.getUrl())) {
+                wv.evaluateJavascript(js, null);
+            }
+        }
+        refreshTaskBoardVisibility();
+        renderTaskBoard();
+        refreshGlobalSettingsBadgeUi();
+        toast(enabled
+                ? "已开启主任务面板，发起对话后将自动汇总简报"
+                : "已关闭主任务面板并停止任务监听");
+    }
+
+    private void refreshGlobalSettingsBadgeUi() {
+        if (globalSettingsBadge == null) return;
+        if (autoApproveLevel > AutoApproveHelper.LEVEL_OFF && taskBoardEnabled) {
+            globalSettingsBadge.setText("审批 L" + autoApproveLevel + " · 任务");
+            globalSettingsBadge.setVisibility(View.VISIBLE);
+        } else if (autoApproveLevel > AutoApproveHelper.LEVEL_OFF) {
+            globalSettingsBadge.setText("审批 L" + autoApproveLevel);
+            globalSettingsBadge.setVisibility(View.VISIBLE);
+        } else if (taskBoardEnabled) {
+            globalSettingsBadge.setText("任务板");
+            globalSettingsBadge.setVisibility(View.VISIBLE);
+        } else {
+            globalSettingsBadge.setVisibility(View.GONE);
+        }
+    }
+
     private void applyThemeToNativeUi() {
         Context tc = themedContext();
         int bg = ContextCompat.getColor(tc, R.color.bg);
@@ -779,6 +1098,17 @@ public class MainActivity extends AppCompatActivity {
                     active ? R.drawable.bg_pill_btn_muted : R.drawable.bg_pill_btn_primary));
             btnOpenDownload.setTextColor(active ? btnGrayText : Color.WHITE);
         }
+        View bottomDivider = findViewById(R.id.drawerBottomDivider);
+        if (bottomDivider != null) {
+            bottomDivider.setBackgroundColor(ContextCompat.getColor(tc, R.color.line));
+        }
+        if (btnGlobalSettings != null) {
+            btnGlobalSettings.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_card));
+        }
+        if (globalSettingsIcon != null) globalSettingsIcon.setImageTintList(ColorStateList.valueOf(textMuted));
+        if (globalSettingsTitle != null) globalSettingsTitle.setTextColor(textPrimary);
+        if (globalSettingsBadge != null) globalSettingsBadge.setTextColor(blue);
+        refreshGlobalSettingsBadgeUi();
         if (downloadDirCard != null) {
             downloadDirCard.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_card));
         }
@@ -792,6 +1122,18 @@ public class MainActivity extends AppCompatActivity {
             btnResetDownloadDir.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_editbtn));
             btnResetDownloadDir.setTextColor(btnGrayText);
         }
+        if (btnRailTasks != null) {
+            btnRailTasks.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_rail_btn));
+            btnRailTasks.setImageTintList(ColorStateList.valueOf(iconPrimary));
+        }
+        if (taskBoardSummary != null) taskBoardSummary.setTextColor(textMuted);
+        if (btnClearAllTasks != null) {
+            btnClearAllTasks.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_editbtn));
+            btnClearAllTasks.setTextColor(btnGrayText);
+        }
+        if (taskBoardEmpty != null) taskBoardEmpty.setTextColor(textMuted);
+        refreshTaskBoardVisibility();
+        renderTaskBoard();
         refreshUpdateCardUi();
 
         renderAccounts();
@@ -1019,6 +1361,12 @@ public class MainActivity extends AppCompatActivity {
                 }
                 if (MuseUrlHelper.isMusePage(url)) {
                     view.evaluateJavascript(ThemeCookieHelper.buildDomThemeSyncScript(darkTheme), null);
+                    if (autoApproveLevel > AutoApproveHelper.LEVEL_OFF) {
+                        view.evaluateJavascript(AutoApproveHelper.buildSyncScript(autoApproveLevel), null);
+                    }
+                    if (taskBoardEnabled) {
+                        view.evaluateJavascript(TaskProbeHelper.buildStartScript(), null);
+                    }
                 }
                 view.evaluateJavascript(MediaDownloadHelper.buildRevokeObjectUrlGuardScript(), null);
                 if (a.id != store.getCurrentId()) return;
@@ -1156,6 +1504,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         wv.addJavascriptInterface(new MuseDownloadBridge(), "MuseDownload");
+        wv.addJavascriptInterface(new MuseTaskBridge(a.id), "MuseTask");
         final WebView downloadWebView = wv;
         wv.setDownloadListener((url, userAgent, contentDisposition, mimeType, length) ->
                 handleWebDownload(downloadWebView, a.id, url, userAgent, contentDisposition, mimeType));
@@ -1519,7 +1868,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
-        if (currentWebView != null) currentWebView.onPause();
+        if (currentWebView != null && autoApproveLevel < AutoApproveHelper.LEVEL_FULL_BACKGROUND) {
+            currentWebView.onPause();
+        }
         // 只刷新存在存活 WebView 的账号 Cookie，避免遍历全部账号造成主线程无谓 IPC 与磁盘刷写
         try {
             if (profileStore != null) {
@@ -1537,11 +1888,12 @@ public class MainActivity extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
         inBackground = true;
-        if (!isChangingConfigurations()) {
+        if (!isChangingConfigurations() && autoApproveLevel < AutoApproveHelper.LEVEL_FULL_BACKGROUND) {
             scheduleDelayedEviction();
         }
-        // 退到后台且无正在进行的语音通话/文件下载时暂停 WebView 定时器，显著降低后台 CPU 与耗电
+        // 退到后台且无正在进行的语音通话/文件下载/L3 全后台保活时暂停 WebView 定时器，降低耗电
         if (currentWebView != null && !timersPaused
+                && autoApproveLevel < AutoApproveHelper.LEVEL_FULL_BACKGROUND
                 && activeWebDownloads.isEmpty() && !hasActiveAudioRecording()) {
             try {
                 currentWebView.pauseTimers();
@@ -1560,7 +1912,7 @@ public class MainActivity extends AppCompatActivity {
         }
         if (ResourcePolicy.shouldEvictInactiveWebViewsImmediately(level)) {
             cancelDelayedEviction();
-            evictInactiveWebViews();
+            evictInactiveWebViews(false);
         } else if (ResourcePolicy.shouldScheduleDelayedEviction(level)) {
             scheduleDelayedEviction();
         }
@@ -1615,19 +1967,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** 回收全部隐藏态非当前 WebView（保留当前账号页与所有账号的 Profile 登录数据），立即释放渲染进程内存 */
-    private void evictInactiveWebViews() {
+    private void evictInactiveWebViews(boolean respectRunningTasks) {
         if (webViews == null) return;
         int evicted = 0;
+        boolean markedTask = false;
         for (Map.Entry<Long, WebView> entry : webViews.snapshot().entrySet()) {
             WebView wv = entry.getValue();
             if (wv == null || wv == currentWebView) continue;
             long id = entry.getKey();
+            if (respectRunningTasks && taskBoardEnabled && taskBoard.hasRunningTask(id)) {
+                continue;
+            }
             WebView removed = webViews.remove(id);
             if (removed != null) {
                 webLoaded.remove((int) id);
                 destroyWebView(removed);
                 evicted++;
+                if (taskBoardEnabled && taskBoard.hasRunningTask(id)) {
+                    taskBoard.markEvicted(id);
+                    markedTask = true;
+                }
             }
+        }
+        if (markedTask) {
+            renderTaskBoard();
         }
         if (evicted > 0) {
             Log.i("MuseWebview", "trim evicted inactive count=" + evicted);
@@ -1639,6 +2002,7 @@ public class MainActivity extends AppCompatActivity {
         try {
             view.stopLoading();
             view.removeJavascriptInterface("MuseDownload");
+            view.removeJavascriptInterface("MuseTask");
             view.setWebChromeClient(null);
             view.setWebViewClient(new WebViewClient());
             view.setDownloadListener(null);
@@ -1912,6 +2276,46 @@ public class MainActivity extends AppCompatActivity {
             hideDownloadBannerAnimated();
         }
         toast(getString(R.string.toast_download_cancelled));
+    }
+
+    private final class MuseTaskBridge {
+        private final long accountId;
+
+        MuseTaskBridge(long accountId) {
+            this.accountId = accountId;
+        }
+
+        @JavascriptInterface
+        public void onTaskEvent(String json) {
+            if (!taskBoardEnabled || json == null || json.length() > 16_384) return;
+            TaskBoardStore.ParsedTaskEvent ev = TaskBoardStore.parseEventJson(json);
+            if (ev == null) return;
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed() || !taskBoardEnabled) return;
+                if (store.findById(accountId) == null) return;
+                WebView wv = webViews.snapshot().get(accountId);
+                if (wv == null) return;
+                String currentUrl = wv.getUrl();
+                if (currentUrl != null && !currentUrl.isEmpty() && !MuseUrlHelper.isMusePage(currentUrl)) {
+                    return;
+                }
+                boolean changed = taskBoard.reportEvent(
+                        accountId,
+                        ev.type,
+                        ev.url,
+                        ev.title,
+                        ev.summary,
+                        System.currentTimeMillis());
+                if (!changed) return;
+                if ("completed".equals(ev.type)
+                        && wv != currentWebView
+                        && !shouldKeepInactiveWebViewAlive(accountId)) {
+                    wv.onPause();
+                    wv.setVisibility(View.GONE);
+                }
+                renderTaskBoard();
+            });
+        }
     }
 
     private final class MuseDownloadBridge {
@@ -2561,19 +2965,23 @@ public class MainActivity extends AppCompatActivity {
     // ---------- 应用内在线检查更新与一键安装（方案 A） ----------
 
     private void refreshUpdateCardUi() {
-        if (updateCard == null) return;
         Context tc = themedContext();
         int textPrimary = ContextCompat.getColor(tc, R.color.text_primary);
         int textMuted = ContextCompat.getColor(tc, R.color.text_muted);
         int blue = ContextCompat.getColor(tc, R.color.blue);
         int btnGrayText = ContextCompat.getColor(tc, R.color.btn_gray_text);
 
-        updateCard.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_card));
-        if (updateCardTitle != null) updateCardTitle.setTextColor(textPrimary);
         if (updateBadgeDot != null) {
             updateBadgeDot.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_update_dot));
             updateBadgeDot.setVisibility(availableUpdate != null ? View.VISIBLE : View.GONE);
         }
+        if (updateVersionSub != null) {
+            updateVersionSub.setText("v" + BuildConfig.VERSION_NAME);
+            updateVersionSub.setTextColor(textMuted);
+        }
+        if (updateCard == null) return;
+        updateCard.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_card));
+        if (updateCardTitle != null) updateCardTitle.setTextColor(textPrimary);
         if (updateVersionSub != null) {
             if (availableUpdate != null) {
                 updateVersionSub.setText(getString(R.string.drawer_update_available, availableUpdate.versionName));
@@ -2926,15 +3334,22 @@ public class MainActivity extends AppCompatActivity {
         // 目标准备成功后才发布选中账号，避免失败时画面/代理/账号互相错位。
         store.setCurrent(id);
         renderAccounts();
-        if (currentWebView != null && currentWebView != target) currentWebView.onPause();
+        if (currentWebView != null && currentWebView != target
+                && (previous == null || !shouldKeepInactiveWebViewAlive(previous.id))) {
+            currentWebView.onPause();
+        }
 
         target.setVisibility(View.VISIBLE);
         target.onResume();
         currentWebView = target;
         for (Map.Entry<Long, WebView> en : webViews.snapshot().entrySet()) {
-            if (en.getValue() != target) en.getValue().setVisibility(View.GONE);
+            if (en.getValue() != target) {
+                en.getValue().setVisibility(
+                        shouldKeepInactiveWebViewAlive(en.getKey()) ? View.INVISIBLE : View.GONE);
+            }
         }
         // M4: LRU 驱逐超出上限的旧账号页面（Profile 数据保留，仅页面状态丢弃）
+        boolean markedEvicted = false;
         for (long evictedId : webViews.touchAndEvict(a.id, target)) {
             WebView old = webViews.remove(evictedId);
             if (old != null) {
@@ -2942,7 +3357,12 @@ public class MainActivity extends AppCompatActivity {
                 destroyWebView(old);
                 Log.i("MuseWebview", "lru evict id=" + evictedId);
             }
+            if (taskBoardEnabled && taskBoard.hasRunningTask(evictedId)) {
+                taskBoard.markEvicted(evictedId);
+                markedEvicted = true;
+            }
         }
+        if (markedEvicted) renderTaskBoard();
 
         // 目标页面若处于错误态：自动重新加载，避免停留在无法恢复的错误页（问题 1）
         if (webErrored.get((int) a.id, false)) {
@@ -3013,6 +3433,8 @@ public class MainActivity extends AppCompatActivity {
         ShortcutsHelper.disable(this, id);
         editId = -1;
         confirmDelId = -1;
+        taskBoard.removeByAccount(id);
+        renderTaskBoard();
         renderAccounts();
         toast(getString(R.string.toast_deleted));
         long cur = store.getCurrentId();
@@ -3039,8 +3461,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void probeStep() {
         if (probeQueue == null || probeIndex >= probeQueue.size()) {
+            if (probeChanged && editId == -1 && confirmDelId == -1) renderAccounts();
             probeQueue = null;
             probeRunning.set(false);
+            probeChanged = false;
             if (probeDirty.compareAndSet(true, false)) refreshLogged(true);
             return;
         }
@@ -3062,7 +3486,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         probeIndex = end;
-        if (probeChanged && editId == -1 && confirmDelId == -1) renderAccounts();
         mainHandler.postDelayed(probeStep, 16); // 让出一帧再继续下一块
     }
 
@@ -3089,6 +3512,268 @@ public class MainActivity extends AppCompatActivity {
         emptyState.setVisibility(store.all().isEmpty() ? View.VISIBLE : View.GONE);
         drawerEmpty.setVisibility(!q.isEmpty() && shown == 0 ? View.VISIBLE : View.GONE);
         updateBackToMuseButton();
+    }
+
+    private void refreshTaskBoardVisibility() {
+        if (railTaskWrap != null) {
+            railTaskWrap.setVisibility(taskBoardEnabled ? View.VISIBLE : View.GONE);
+        }
+        if (drawerTabBar != null) {
+            drawerTabBar.setVisibility(taskBoardEnabled ? View.VISIBLE : View.GONE);
+        }
+        if (!taskBoardEnabled) {
+            showingTaskTab = false;
+        }
+        boolean showTasks = taskBoardEnabled && showingTaskTab;
+        if (accountListWrap != null) {
+            accountListWrap.setVisibility(showTasks ? View.GONE : View.VISIBLE);
+        }
+        if (taskBoardPanel != null) {
+            taskBoardPanel.setVisibility(showTasks ? View.VISIBLE : View.GONE);
+        }
+        Context tc = themedContext();
+        int grayText = ContextCompat.getColor(tc, R.color.btn_gray_text);
+        if (tabAccounts != null) {
+            tabAccounts.setBackground(ContextCompat.getDrawable(tc, showTasks ? R.drawable.bg_editbtn : R.drawable.bg_blue_btn));
+            tabAccounts.setTextColor(showTasks ? grayText : 0xFFFFFFFF);
+        }
+        if (tabTasks != null) {
+            tabTasks.setBackground(ContextCompat.getDrawable(tc, showTasks ? R.drawable.bg_blue_btn : R.drawable.bg_editbtn));
+            tabTasks.setTextColor(showTasks ? 0xFFFFFFFF : grayText);
+        }
+    }
+
+    private void renderTaskBoard() {
+        renderTaskBoard(false);
+    }
+
+    private void renderTaskBoard(boolean forceList) {
+        if (!taskBoardEnabled) {
+            if (railTaskBadge != null) railTaskBadge.setVisibility(View.GONE);
+            if (tabTasks != null) tabTasks.setText("任务");
+            if (taskList != null && taskList.getChildCount() > 0) taskList.removeAllViews();
+            taskListDirty = false;
+            return;
+        }
+        TaskBoardStore.Snapshot snap = taskBoard.snapshot();
+        if (railTaskBadge != null) {
+            if (snap.totalCount() == 0) {
+                railTaskBadge.setVisibility(View.GONE);
+            } else {
+                railTaskBadge.setVisibility(View.VISIBLE);
+                railTaskBadge.setText(snap.totalCount() > 99 ? "99+" : String.valueOf(snap.totalCount()));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(dp(8));
+                int color = snap.needsReviewCount > 0 ? 0xFFF59E0B
+                        : (snap.runningCount > 0 ? 0xFF3B82F6 : 0xFF16A34A);
+                bg.setColor(color);
+                railTaskBadge.setBackground(bg);
+            }
+        }
+        if (tabTasks != null) {
+            tabTasks.setText(snap.totalCount() > 0 ? "任务 (" + snap.totalCount() + ")" : "任务");
+        }
+        if (taskList == null) return;
+
+        boolean listVisible = forceList
+                || (taskBoardEnabled && showingTaskTab
+                && drawerLayout != null && drawerLayout.isDrawerOpen(drawerContent));
+        if (!listVisible) {
+            taskListDirty = true;
+            return;
+        }
+        taskListDirty = false;
+
+        if (taskBoardSummary != null) {
+            if (snap.totalCount() == 0) {
+                taskBoardSummary.setText("暂无任务");
+            } else {
+                StringBuilder sb = new StringBuilder();
+                if (snap.needsReviewCount > 0) sb.append("待审核 ").append(snap.needsReviewCount);
+                if (snap.runningCount > 0) {
+                    if (sb.length() > 0) sb.append(" · ");
+                    sb.append("进行中 ").append(snap.runningCount);
+                }
+                if (snap.completedCount > 0) {
+                    if (sb.length() > 0) sb.append(" · ");
+                    sb.append("已完成 ").append(snap.completedCount);
+                }
+                taskBoardSummary.setText(sb.toString());
+            }
+        }
+        if (btnClearAllTasks != null) {
+            btnClearAllTasks.setVisibility(snap.totalCount() > 0 ? View.VISIBLE : View.GONE);
+        }
+        if (taskBoardEmpty != null) {
+            taskBoardEmpty.setVisibility(snap.totalCount() == 0 ? View.VISIBLE : View.GONE);
+        }
+
+        taskList.removeAllViews();
+        if (snap.totalCount() == 0) return;
+
+        Context tc = themedContext();
+        List<TaskBoardStore.TaskBrief> inProgress = new ArrayList<>();
+        List<TaskBoardStore.TaskBrief> done = new ArrayList<>();
+        for (TaskBoardStore.TaskBrief b : snap.tasks) {
+            if (b.state == TaskBoardStore.State.COMPLETED) done.add(b);
+            else inProgress.add(b);
+        }
+        if (!inProgress.isEmpty()) {
+            taskList.addView(makeTaskSectionHeader(tc, "进行中 (" + inProgress.size() + ")"));
+            for (TaskBoardStore.TaskBrief b : inProgress) {
+                taskList.addView(makeTaskCard(tc, b));
+            }
+        }
+        if (!done.isEmpty()) {
+            taskList.addView(makeTaskSectionHeader(tc, "已完成 (" + done.size() + ")"));
+            for (TaskBoardStore.TaskBrief b : done) {
+                taskList.addView(makeTaskCard(tc, b));
+            }
+        }
+    }
+
+    private View makeTaskSectionHeader(Context tc, String title) {
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextColor(ContextCompat.getColor(tc, R.color.text_muted));
+        tv.setTextSize(11f);
+        tv.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(4);
+        lp.bottomMargin = dp(6);
+        lp.leftMargin = dp(4);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private View makeTaskCard(Context tc, TaskBoardStore.TaskBrief brief) {
+        int textPrimary = ContextCompat.getColor(tc, R.color.text_primary);
+        int textMuted = ContextCompat.getColor(tc, R.color.text_muted);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(ContextCompat.getDrawable(tc, R.drawable.bg_card));
+        card.setPadding(dp(11), dp(9), dp(9), dp(9));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = dp(8);
+        card.setLayoutParams(clp);
+
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        Account acct = store.findById(brief.accountId);
+        if (acct != null) {
+            topRow.addView(makeTile(tc, acct, dp(22), 11f));
+            View gap = new View(this);
+            topRow.addView(gap, new LinearLayout.LayoutParams(dp(6), 1));
+        }
+
+        TextView accName = new TextView(this);
+        accName.setText(acct != null ? acct.name : ("账号 #" + brief.accountId));
+        accName.setTextColor(textPrimary);
+        accName.setTextSize(12f);
+        accName.setTypeface(null, Typeface.BOLD);
+        accName.setMaxLines(1);
+        accName.setEllipsize(TextUtils.TruncateAt.END);
+        topRow.addView(accName, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        String statusLabel;
+        int statusColor;
+        if (brief.state == TaskBoardStore.State.NEEDS_REVIEW) {
+            statusLabel = "待审核";
+            statusColor = 0xFFD97706;
+        } else if (brief.evicted) {
+            statusLabel = "已休眠";
+            statusColor = 0xFF64748B;
+        } else if (brief.state == TaskBoardStore.State.COMPLETED) {
+            statusLabel = "已完成";
+            statusColor = 0xFF16A34A;
+        } else {
+            statusLabel = "进行中";
+            statusColor = 0xFF2563EB;
+        }
+        TextView badge = new TextView(this);
+        badge.setText(statusLabel);
+        badge.setTextColor(0xFFFFFFFF);
+        badge.setTextSize(10f);
+        badge.setTypeface(null, Typeface.BOLD);
+        badge.setPadding(dp(7), dp(2), dp(7), dp(2));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setShape(GradientDrawable.RECTANGLE);
+        badgeBg.setCornerRadius(dp(6));
+        badgeBg.setColor(statusColor);
+        badge.setBackground(badgeBg);
+        topRow.addView(badge);
+
+        TextView btnRemove = new TextView(this);
+        btnRemove.setText("×");
+        btnRemove.setTextColor(textMuted);
+        btnRemove.setTextSize(16f);
+        btnRemove.setTypeface(null, Typeface.BOLD);
+        btnRemove.setGravity(Gravity.CENTER);
+        btnRemove.setMinWidth(dp(26));
+        btnRemove.setPadding(dp(4), 0, dp(4), 0);
+        btnRemove.setOnClickListener(v -> {
+            taskBoard.remove(brief.key);
+            renderTaskBoard();
+        });
+        topRow.addView(btnRemove);
+
+        card.addView(topRow);
+
+        TextView titleView = new TextView(this);
+        titleView.setText(brief.title);
+        titleView.setTextColor(textPrimary);
+        titleView.setTextSize(13f);
+        titleView.setTypeface(null, Typeface.BOLD);
+        titleView.setMaxLines(2);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(5);
+        titleView.setLayoutParams(tlp);
+        card.addView(titleView);
+
+        if (brief.summary != null && !brief.summary.isEmpty()) {
+            TextView summaryView = new TextView(this);
+            summaryView.setText(brief.summary);
+            summaryView.setTextColor(textMuted);
+            summaryView.setTextSize(11.5f);
+            summaryView.setMaxLines(2);
+            summaryView.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(2);
+            summaryView.setLayoutParams(slp);
+            card.addView(summaryView);
+        }
+
+        card.setOnClickListener(v -> openTaskBrief(brief));
+        return card;
+    }
+
+    private void openTaskBrief(TaskBoardStore.TaskBrief brief) {
+        taskBoard.remove(brief.key);
+        renderTaskBoard();
+        Account a = store.findById(brief.accountId);
+        if (a == null) {
+            toast("该账号已不存在");
+            return;
+        }
+        boolean ok = switchTo(a.id, false);
+        if (ok && currentWebView != null && MuseUrlHelper.isMusePage(brief.chatUrl)) {
+            String curUrl = currentWebView.getUrl();
+            String curNorm = TaskBoardStore.normalizeChatUrl(curUrl);
+            if (!brief.chatUrl.equals(curNorm)
+                    && (!START_URL.equals(brief.chatUrl) || !MuseUrlHelper.isMusePage(curUrl))) {
+                currentWebView.loadUrl(brief.chatUrl);
+            }
+        }
     }
 
     private String query() {

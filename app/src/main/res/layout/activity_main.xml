@@ -52,6 +52,42 @@
                         android:background="@drawable/bg_notify" />
                 </FrameLayout>
 
+                <FrameLayout
+                    android:id="@+id/railTaskWrap"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="4dp"
+                    android:visibility="gone">
+
+                    <ImageButton
+                        android:id="@+id/btnRailTasks"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_rail_btn"
+                        android:contentDescription="主任务面板"
+                        android:src="@drawable/ic_tasks"
+                        app:tint="@color/icon_primary" />
+
+                    <TextView
+                        android:id="@+id/railTaskBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:gravity="center"
+                        android:minWidth="16dp"
+                        android:paddingLeft="4dp"
+                        android:paddingRight="4dp"
+                        android:textColor="#FFFFFF"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+
                 <ScrollView
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
@@ -525,6 +561,57 @@
                     app:tint="@color/icon_primary" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/drawerTabBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tabAccounts"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_blue_btn"
+                    android:gravity="center"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:text="账号"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tabTasks"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_editbtn"
+                    android:gravity="center"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:text="任务"
+                    android:textColor="@color/btn_gray_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:id="@+id/accountListWrap"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
             <!-- 搜索框：按名称 + 标签过滤 -->
             <FrameLayout
                 android:id="@+id/searchBox"
@@ -588,64 +675,138 @@
                 android:textSize="12.5sp"
                 android:visibility="gone" />
 
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/taskBoardPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingLeft="14dp"
+                        android:paddingRight="12dp"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            android:id="@+id/taskBoardSummary"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="暂无任务"
+                            android:textColor="@color/text_muted"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            android:id="@+id/btnClearAllTasks"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_editbtn"
+                            android:paddingLeft="9dp"
+                            android:paddingRight="9dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="全部清除"
+                            android:textColor="@color/btn_gray_text"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/taskBoardEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:lineSpacingExtra="3dp"
+                        android:padding="22dp"
+                        android:text="在任意账号发起对话后，任务简报会出现在这里。\n点击任务可直达对应对话并自动移除。"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
+
+                    <ScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:overScrollMode="never">
+
+                        <LinearLayout
+                            android:id="@+id/taskList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingLeft="10dp"
+                            android:paddingRight="10dp"
+                            android:paddingBottom="8dp" />
+                    </ScrollView>
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- 列表与底部功能区清晰分隔线，避免滚动裁切时与“添加账号”视觉重叠 -->
+            <View
+                android:id="@+id/drawerBottomDivider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/line" />
+
             <LinearLayout
                 android:id="@+id/btnAddAccount"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="12dp"
                 android:layout_marginRight="12dp"
-                android:layout_marginBottom="10dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="8dp"
                 android:background="@drawable/bg_addcard"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
 
                 <FrameLayout
                     android:id="@+id/addPlusWrap"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:background="@drawable/bg_addplus">
 
                     <ImageView
                         android:id="@+id/addPlusIcon"
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/cd_add"
                         android:src="@drawable/ic_plus"
                         app:tint="@color/blue" />
                 </FrameLayout>
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/addAccountTitle"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="11dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_marginStart="8dp"
+                    android:text="@string/add_account"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/addAccountTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/add_account"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/addAccountSub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/add_account_sub"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/addAccountSub"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:text="@string/add_account_sub"
+                    android:visibility="gone" />
             </LinearLayout>
 
-            <!-- 全局下载目录配置：未配置时自动保存到默认目录（相册 / Download/Muse） -->
+            <!-- 全局设置统一入口（收纳主题、自动审批分级、下载目录与版本更新） -->
             <LinearLayout
-                android:id="@+id/downloadDirCard"
+                android:id="@+id/btnGlobalSettings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="12dp"
@@ -655,157 +816,61 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingLeft="12dp"
-                android:paddingRight="10dp"
+                android:paddingRight="12dp"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/downloadDirTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/drawer_download_dir_title"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/downloadDirPath"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="middle"
-                        android:maxLines="1"
-                        android:text="@string/drawer_download_dir_default"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp" />
-                </LinearLayout>
+                <ImageView
+                    android:id="@+id/globalSettingsIcon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_settings"
+                    app:tint="@color/text_muted" />
 
                 <TextView
-                    android:id="@+id/btnResetDownloadDir"
+                    android:id="@+id/globalSettingsTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="全局设置"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/globalSettingsBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_editbtn"
-                    android:paddingLeft="9dp"
-                    android:paddingRight="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/drawer_download_dir_reset"
-                    android:textColor="@color/btn_gray_text"
-                    android:textSize="11.5sp"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/blue"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/btnPickDownloadDir"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_editbtn"
-                    android:paddingLeft="10dp"
-                    android:paddingRight="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/drawer_download_dir_pick"
-                    android:textColor="@color/btn_gray_text"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
+                <View
+                    android:id="@+id/updateBadgeDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:background="@drawable/bg_update_dot"
+                    android:visibility="gone" />
             </LinearLayout>
 
-            <!-- 应用版本与在线检查更新卡片 -->
             <LinearLayout
-                android:id="@+id/updateCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
-                android:layout_marginRight="12dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:background="@drawable/bg_card"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="12dp"
-                android:paddingRight="10dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/updateCardTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/drawer_update_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold" />
-
-                        <View
-                            android:id="@+id/updateBadgeDot"
-                            android:layout_width="7dp"
-                            android:layout_height="7dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_update_dot"
-                            android:visibility="gone" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/updateVersionSub"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/btnCheckUpdate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_editbtn"
-                    android:paddingLeft="10dp"
-                    android:paddingRight="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/drawer_update_check"
-                    android:textColor="@color/btn_gray_text"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="16dp">
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="12dp">
 
                 <ImageView
                     android:id="@+id/shieldIcon"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginTop="2dp"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_shield"
                     app:tint="@color/icon_search" />
@@ -814,12 +879,21 @@
                     android:id="@+id/drawerFootnote"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="8dp"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:lineSpacingMultiplier="1.35"
-                    android:text="@string/drawer_footnote"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="各账号独立隔离存储 · 互不串数据"
                     android:textColor="@color/text_muted"
-                    android:textSize="11.5sp" />
+                    android:textSize="10.5sp" />
+
+                <TextView
+                    android:id="@+id/updateVersionSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10.5sp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.drawerlayout.widget.DrawerLayout>
