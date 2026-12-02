@@ -285,6 +285,7 @@ public class MainActivity extends AppCompatActivity {
         darkTheme = store.isDarkTheme();
         AppCompatDelegate.setDefaultNightMode(
                 darkTheme ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+        LocaleHelper.applyLanguage(store.getLanguage());
         super.onCreate(savedInstanceState);
 
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -471,7 +472,7 @@ public class MainActivity extends AppCompatActivity {
             btnClearAllTasks.setOnClickListener(v -> {
                 if (taskBoard.clearAll() > 0) {
                     renderTaskBoard(true);
-                    toast("已清空任务面板");
+                    toast(getString(R.string.toast_task_board_cleared));
                 }
             });
         }
@@ -743,6 +744,10 @@ public class MainActivity extends AppCompatActivity {
 
         TextView gsThemeSub = content.findViewById(R.id.gsThemeSub);
         TextView gsBtnTheme = content.findViewById(R.id.gsBtnTheme);
+        TextView gsLangSub = content.findViewById(R.id.gsLangSub);
+        TextView gsBtnLangSystem = content.findViewById(R.id.gsBtnLangSystem);
+        TextView gsBtnLangZh = content.findViewById(R.id.gsBtnLangZh);
+        TextView gsBtnLangEn = content.findViewById(R.id.gsBtnLangEn);
         TextView gsAutoApproveBadge = content.findViewById(R.id.gsAutoApproveBadge);
         android.widget.RadioGroup gsGroup = content.findViewById(R.id.gsAutoApproveGroup);
         TextView gsDownloadPath = content.findViewById(R.id.gsDownloadPath);
@@ -754,16 +759,47 @@ public class MainActivity extends AppCompatActivity {
 
         // 同步主题文案
         if (gsThemeSub != null) {
-            gsThemeSub.setText(darkTheme ? "当前：夜间模式（实时同步网页）" : "当前：日间模式（实时同步网页）");
+            gsThemeSub.setText(darkTheme ? R.string.gs_theme_sub_dark : R.string.gs_theme_sub_light);
         }
         if (gsBtnTheme != null) {
-            gsBtnTheme.setText(darkTheme ? "切到日间" : "切到夜间");
+            gsBtnTheme.setText(darkTheme ? R.string.gs_theme_btn_to_light : R.string.gs_theme_btn_to_dark);
             gsBtnTheme.setOnClickListener(v -> {
                 setDarkTheme(!darkTheme, true);
                 dialog.dismiss();
                 showGlobalSettingsDialog();
             });
         }
+
+        // 同步界面语言
+        String curLang = store.getLanguage();
+        if (gsLangSub != null) {
+            gsLangSub.setText(LocaleHelper.LANG_ZH.equals(curLang) ? R.string.gs_lang_sub_zh
+                    : LocaleHelper.LANG_EN.equals(curLang) ? R.string.gs_lang_sub_en
+                    : R.string.gs_lang_sub_system);
+        }
+        Runnable refreshLangButtons = () -> {
+            String active = store.getLanguage();
+            Context cardCtx = themedContext();
+            styleLangButton(cardCtx, gsBtnLangSystem, LocaleHelper.LANG_SYSTEM.equals(active));
+            styleLangButton(cardCtx, gsBtnLangZh, LocaleHelper.LANG_ZH.equals(active));
+            styleLangButton(cardCtx, gsBtnLangEn, LocaleHelper.LANG_EN.equals(active));
+        };
+        refreshLangButtons.run();
+        View.OnClickListener langClick = v -> {
+            String chosen = v == gsBtnLangZh ? LocaleHelper.LANG_ZH
+                    : v == gsBtnLangEn ? LocaleHelper.LANG_EN
+                    : LocaleHelper.LANG_SYSTEM;
+            if (chosen.equals(store.getLanguage())) return;
+            store.setLanguage(chosen);
+            dialog.dismiss();
+            boolean changed = LocaleHelper.applyLanguage(chosen);
+            if (!changed) {
+                toast(getString(R.string.toast_language_changed));
+            }
+        };
+        if (gsBtnLangSystem != null) gsBtnLangSystem.setOnClickListener(langClick);
+        if (gsBtnLangZh != null) gsBtnLangZh.setOnClickListener(langClick);
+        if (gsBtnLangEn != null) gsBtnLangEn.setOnClickListener(langClick);
 
         // 同步自动审批分级
         final boolean[] suppress = { true };
@@ -774,8 +810,8 @@ public class MainActivity extends AppCompatActivity {
         if (gsGroup != null) gsGroup.check(checkId);
         if (gsAutoApproveBadge != null) {
             gsAutoApproveBadge.setText(autoApproveLevel == AutoApproveHelper.LEVEL_OFF
-                    ? "关闭"
-                    : "L" + autoApproveLevel + " · " + AutoApproveHelper.levelShortName(autoApproveLevel));
+                    ? getString(R.string.gs_auto_approve_off)
+                    : "L" + autoApproveLevel + " · " + autoApproveLevelShortName(autoApproveLevel));
         }
         suppress[0] = false;
         if (gsGroup != null) {
@@ -788,18 +824,18 @@ public class MainActivity extends AppCompatActivity {
                 if (chosen == autoApproveLevel) return;
                 if (autoApproveLevel == AutoApproveHelper.LEVEL_OFF && chosen > AutoApproveHelper.LEVEL_OFF) {
                     new AlertDialog.Builder(this)
-                            .setTitle("开启自动审批助手")
-                            .setMessage("即将开启 L" + chosen + " · " + AutoApproveHelper.levelShortName(chosen)
-                                    + "。\n\n应用会在 muse.ai 页面自动点击「始终允许 / 允许 / 审核」等审批按钮（拒绝族和历史记录不会被点击）。可随时在全局设置中降级或关闭。")
+                            .setTitle(R.string.gs_auto_approve_confirm_title)
+                            .setMessage(getString(R.string.gs_auto_approve_confirm_msg,
+                                    chosen, autoApproveLevelShortName(chosen)))
                             .setNegativeButton(R.string.btn_cancel, (d, w) -> {
                                 suppress[0] = true;
                                 group.check(R.id.gsRbL0);
                                 suppress[0] = false;
                             })
-                            .setPositiveButton("开启", (d, w) -> {
+                            .setPositiveButton(R.string.gs_auto_approve_confirm_ok, (d, w) -> {
                                 setAutoApproveLevel(chosen);
                                 if (gsAutoApproveBadge != null) {
-                                    gsAutoApproveBadge.setText("L" + chosen + " · " + AutoApproveHelper.levelShortName(chosen));
+                                    gsAutoApproveBadge.setText("L" + chosen + " · " + autoApproveLevelShortName(chosen));
                                 }
                             })
                             .show();
@@ -807,8 +843,8 @@ public class MainActivity extends AppCompatActivity {
                     setAutoApproveLevel(chosen);
                     if (gsAutoApproveBadge != null) {
                         gsAutoApproveBadge.setText(chosen == AutoApproveHelper.LEVEL_OFF
-                                ? "关闭"
-                                : "L" + chosen + " · " + AutoApproveHelper.levelShortName(chosen));
+                                ? getString(R.string.gs_auto_approve_off)
+                                : "L" + chosen + " · " + autoApproveLevelShortName(chosen));
                     }
                 }
             });
@@ -821,19 +857,19 @@ public class MainActivity extends AppCompatActivity {
             Context cardCtx = themedContext();
             if (taskBoardEnabled) {
                 if (gsTaskBoardSub != null) {
-                    gsTaskBoardSub.setText("已开启 · 实时汇总各账号进行中 / 待审核 / 已完成对话（点击卡片直达并移除）");
+                    gsTaskBoardSub.setText(R.string.gs_task_board_sub_on);
                 }
                 if (gsBtnTaskBoard != null) {
-                    gsBtnTaskBoard.setText("已开启");
+                    gsBtnTaskBoard.setText(R.string.gs_state_on);
                     gsBtnTaskBoard.setBackground(ContextCompat.getDrawable(cardCtx, R.drawable.bg_blue_btn));
                     gsBtnTaskBoard.setTextColor(0xFFFFFFFF);
                 }
             } else {
                 if (gsTaskBoardSub != null) {
-                    gsTaskBoardSub.setText("已关闭 · 不注入任务监听脚本，侧边栏不显示入口");
+                    gsTaskBoardSub.setText(R.string.gs_task_board_sub_off);
                 }
                 if (gsBtnTaskBoard != null) {
-                    gsBtnTaskBoard.setText("已关闭");
+                    gsBtnTaskBoard.setText(R.string.gs_state_off);
                     gsBtnTaskBoard.setBackground(ContextCompat.getDrawable(cardCtx, R.drawable.bg_editbtn));
                     gsBtnTaskBoard.setTextColor(ContextCompat.getColor(cardCtx, R.color.btn_gray_text));
                 }
@@ -874,7 +910,7 @@ public class MainActivity extends AppCompatActivity {
         if (gsUpdateSub != null) {
             gsUpdateSub.setText(availableUpdate != null
                     ? getString(R.string.drawer_update_available, availableUpdate.versionName)
-                    : "当前版本 v" + BuildConfig.VERSION_NAME);
+                    : getString(R.string.drawer_update_current, BuildConfig.VERSION_NAME));
         }
         if (gsBtnCheckUpdate != null) {
             if (availableUpdate != null) {
@@ -920,9 +956,50 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (clamped == AutoApproveHelper.LEVEL_OFF) {
-            toast("已关闭自动审批助手");
+            toast(getString(R.string.toast_auto_approve_off));
         } else {
-            toast("自动审批已设为 L" + clamped + " · " + AutoApproveHelper.levelShortName(clamped));
+            toast(getString(R.string.toast_auto_approve_set, clamped, autoApproveLevelShortName(clamped)));
+        }
+    }
+
+    private void styleLangButton(Context ctx, TextView btn, boolean selected) {
+        if (btn == null) return;
+        btn.setBackground(ContextCompat.getDrawable(ctx, selected ? R.drawable.bg_blue_btn : R.drawable.bg_editbtn));
+        btn.setTextColor(selected ? 0xFFFFFFFF : ContextCompat.getColor(ctx, R.color.btn_gray_text));
+    }
+
+    private String autoApproveLevelShortName(int level) {
+        switch (AutoApproveHelper.clampLevel(level)) {
+            case AutoApproveHelper.LEVEL_FOREGROUND:
+                return getString(R.string.gs_auto_approve_short_l1);
+            case AutoApproveHelper.LEVEL_MULTI_ACCOUNT:
+                return getString(R.string.gs_auto_approve_short_l2);
+            case AutoApproveHelper.LEVEL_FULL_BACKGROUND:
+                return getString(R.string.gs_auto_approve_short_l3);
+            default:
+                return getString(R.string.gs_auto_approve_short_l0);
+        }
+    }
+
+    private String localizeTaskText(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        switch (raw) {
+            case "新对话任务":
+                return getString(R.string.task_default_title_new);
+            case "重新生成任务":
+                return getString(R.string.task_default_title_regen);
+            case "等待审批":
+                return getString(R.string.task_default_title_waiting);
+            case "正在生成回复…":
+                return getString(R.string.task_default_summary_generating);
+            case "等待审核确认":
+                return getString(R.string.task_default_summary_waiting);
+            case "回复已完成":
+                return getString(R.string.task_default_summary_done);
+            case "页面已休眠回收，点击查看最新状态":
+                return getString(R.string.task_default_summary_evicted);
+            default:
+                return raw;
         }
     }
 
@@ -950,21 +1027,19 @@ public class MainActivity extends AppCompatActivity {
         refreshTaskBoardVisibility();
         renderTaskBoard();
         refreshGlobalSettingsBadgeUi();
-        toast(enabled
-                ? "已开启主任务面板，发起对话后将自动汇总简报"
-                : "已关闭主任务面板并停止任务监听");
+        toast(getString(enabled ? R.string.toast_task_board_on : R.string.toast_task_board_off));
     }
 
     private void refreshGlobalSettingsBadgeUi() {
         if (globalSettingsBadge == null) return;
         if (autoApproveLevel > AutoApproveHelper.LEVEL_OFF && taskBoardEnabled) {
-            globalSettingsBadge.setText("审批 L" + autoApproveLevel + " · 任务");
+            globalSettingsBadge.setText(getString(R.string.gs_badge_both, autoApproveLevel));
             globalSettingsBadge.setVisibility(View.VISIBLE);
         } else if (autoApproveLevel > AutoApproveHelper.LEVEL_OFF) {
-            globalSettingsBadge.setText("审批 L" + autoApproveLevel);
+            globalSettingsBadge.setText(getString(R.string.gs_badge_approve, autoApproveLevel));
             globalSettingsBadge.setVisibility(View.VISIBLE);
         } else if (taskBoardEnabled) {
-            globalSettingsBadge.setText("任务板");
+            globalSettingsBadge.setText(R.string.gs_badge_task);
             globalSettingsBadge.setVisibility(View.VISIBLE);
         } else {
             globalSettingsBadge.setVisibility(View.GONE);
@@ -1515,7 +1590,7 @@ public class MainActivity extends AppCompatActivity {
             WebViewCompat.setProfile(wv, profileName(a.id));
         } catch (Exception e) {
             wv.destroy();
-            toast("创建隔离环境失败：" + e.getMessage());
+            toast(getString(R.string.toast_profile_create_failed, e.getMessage()));
             return null;
         }
 
@@ -3550,7 +3625,7 @@ public class MainActivity extends AppCompatActivity {
     private void renderTaskBoard(boolean forceList) {
         if (!taskBoardEnabled) {
             if (railTaskBadge != null) railTaskBadge.setVisibility(View.GONE);
-            if (tabTasks != null) tabTasks.setText("任务");
+            if (tabTasks != null) tabTasks.setText(R.string.tab_tasks);
             if (taskList != null && taskList.getChildCount() > 0) taskList.removeAllViews();
             taskListDirty = false;
             return;
@@ -3572,7 +3647,9 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (tabTasks != null) {
-            tabTasks.setText(snap.totalCount() > 0 ? "任务 (" + snap.totalCount() + ")" : "任务");
+            tabTasks.setText(snap.totalCount() > 0
+                    ? getString(R.string.tab_tasks_count, snap.totalCount())
+                    : getString(R.string.tab_tasks));
         }
         if (taskList == null) return;
 
@@ -3587,17 +3664,19 @@ public class MainActivity extends AppCompatActivity {
 
         if (taskBoardSummary != null) {
             if (snap.totalCount() == 0) {
-                taskBoardSummary.setText("暂无任务");
+                taskBoardSummary.setText(R.string.task_board_empty_summary);
             } else {
                 StringBuilder sb = new StringBuilder();
-                if (snap.needsReviewCount > 0) sb.append("待审核 ").append(snap.needsReviewCount);
+                if (snap.needsReviewCount > 0) {
+                    sb.append(getString(R.string.task_summary_review, snap.needsReviewCount));
+                }
                 if (snap.runningCount > 0) {
                     if (sb.length() > 0) sb.append(" · ");
-                    sb.append("进行中 ").append(snap.runningCount);
+                    sb.append(getString(R.string.task_summary_running, snap.runningCount));
                 }
                 if (snap.completedCount > 0) {
                     if (sb.length() > 0) sb.append(" · ");
-                    sb.append("已完成 ").append(snap.completedCount);
+                    sb.append(getString(R.string.task_summary_completed, snap.completedCount));
                 }
                 taskBoardSummary.setText(sb.toString());
             }
@@ -3620,13 +3699,13 @@ public class MainActivity extends AppCompatActivity {
             else inProgress.add(b);
         }
         if (!inProgress.isEmpty()) {
-            taskList.addView(makeTaskSectionHeader(tc, "进行中 (" + inProgress.size() + ")"));
+            taskList.addView(makeTaskSectionHeader(tc, getString(R.string.task_section_in_progress, inProgress.size())));
             for (TaskBoardStore.TaskBrief b : inProgress) {
                 taskList.addView(makeTaskCard(tc, b));
             }
         }
         if (!done.isEmpty()) {
-            taskList.addView(makeTaskSectionHeader(tc, "已完成 (" + done.size() + ")"));
+            taskList.addView(makeTaskSectionHeader(tc, getString(R.string.task_section_completed, done.size())));
             for (TaskBoardStore.TaskBrief b : done) {
                 taskList.addView(makeTaskCard(tc, b));
             }
@@ -3673,7 +3752,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         TextView accName = new TextView(this);
-        accName.setText(acct != null ? acct.name : ("账号 #" + brief.accountId));
+        accName.setText(acct != null ? acct.name : getString(R.string.task_account_fallback, brief.accountId));
         accName.setTextColor(textPrimary);
         accName.setTextSize(12f);
         accName.setTypeface(null, Typeface.BOLD);
@@ -3685,16 +3764,16 @@ public class MainActivity extends AppCompatActivity {
         String statusLabel;
         int statusColor;
         if (brief.state == TaskBoardStore.State.NEEDS_REVIEW) {
-            statusLabel = "待审核";
+            statusLabel = getString(R.string.task_status_review);
             statusColor = 0xFFD97706;
         } else if (brief.evicted) {
-            statusLabel = "已休眠";
+            statusLabel = getString(R.string.task_status_evicted);
             statusColor = 0xFF64748B;
         } else if (brief.state == TaskBoardStore.State.COMPLETED) {
-            statusLabel = "已完成";
+            statusLabel = getString(R.string.task_status_completed);
             statusColor = 0xFF16A34A;
         } else {
-            statusLabel = "进行中";
+            statusLabel = getString(R.string.task_status_running);
             statusColor = 0xFF2563EB;
         }
         TextView badge = new TextView(this);
@@ -3727,7 +3806,7 @@ public class MainActivity extends AppCompatActivity {
         card.addView(topRow);
 
         TextView titleView = new TextView(this);
-        titleView.setText(brief.title);
+        titleView.setText(localizeTaskText(brief.title));
         titleView.setTextColor(textPrimary);
         titleView.setTextSize(13f);
         titleView.setTypeface(null, Typeface.BOLD);
@@ -3741,7 +3820,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (brief.summary != null && !brief.summary.isEmpty()) {
             TextView summaryView = new TextView(this);
-            summaryView.setText(brief.summary);
+            summaryView.setText(localizeTaskText(brief.summary));
             summaryView.setTextColor(textMuted);
             summaryView.setTextSize(11.5f);
             summaryView.setMaxLines(2);
@@ -3762,7 +3841,7 @@ public class MainActivity extends AppCompatActivity {
         renderTaskBoard();
         Account a = store.findById(brief.accountId);
         if (a == null) {
-            toast("该账号已不存在");
+            toast(getString(R.string.toast_account_missing));
             return;
         }
         boolean ok = switchTo(a.id, false);

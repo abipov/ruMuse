@@ -21,7 +21,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="全局设置"
+            android:text="@string/gs_title"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -35,7 +35,7 @@
             android:paddingRight="12dp"
             android:paddingTop="5dp"
             android:paddingBottom="5dp"
-            android:text="完成"
+            android:text="@string/gs_done"
             android:textColor="@color/btn_gray_text"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -77,7 +77,7 @@
                         android:id="@+id/gsThemeTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="外观主题"
+                        android:text="@string/gs_theme_title"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -87,7 +87,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="当前：夜间模式（同步网页）"
+                        android:text="@string/gs_theme_sub_dark"
                         android:textColor="@color/text_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -101,10 +101,93 @@
                     android:paddingRight="10dp"
                     android:paddingTop="5dp"
                     android:paddingBottom="5dp"
-                    android:text="切换"
+                    android:text="@string/gs_theme_switch"
                     android:textColor="@color/btn_gray_text"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 界面语言 -->
+            <LinearLayout
+                android:id="@+id/gsCardLanguage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:id="@+id/gsLangTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gs_lang_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/gsLangSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/gs_lang_sub_system"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/gsBtnLangSystem"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_editbtn"
+                        android:gravity="center"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:text="@string/gs_lang_system"
+                        android:textColor="@color/btn_gray_text"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/gsBtnLangZh"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_editbtn"
+                        android:gravity="center"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:text="@string/gs_lang_zh"
+                        android:textColor="@color/btn_gray_text"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/gsBtnLangEn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_editbtn"
+                        android:gravity="center"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:text="@string/gs_lang_en"
+                        android:textColor="@color/btn_gray_text"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 自动审批助手（4 档分级） -->
@@ -131,7 +214,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="自动审批助手"
+                        android:text="@string/gs_auto_approve_title"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -140,7 +223,7 @@
                         android:id="@+id/gsAutoApproveBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="关闭"
+                        android:text="@string/gs_auto_approve_off"
                         android:textColor="@color/blue"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -152,7 +235,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:layout_marginBottom="8dp"
-                    android:text="自动点击 muse.ai 网页「始终允许/允许/审核」弹窗（拒绝族与历史记录永不点击）："
+                    android:text="@string/gs_auto_approve_hint"
                     android:textColor="@color/text_muted"
                     android:textSize="11sp" />
 
@@ -168,7 +251,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
-                        android:text="L0 · 关闭（默认）\n不自动点击，零额外耗电与内存开销"
+                        android:text="@string/gs_auto_approve_l0"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp" />
 
@@ -178,7 +261,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
-                        android:text="L1 · 仅当前页（省电推荐）\n仅对当前观看的账号自动审批；切号或退后台暂停"
+                        android:text="@string/gs_auto_approve_l1"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp" />
 
@@ -188,7 +271,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
-                        android:text="L2 · 多账号同步（切号不中断）\nApp 在前台时，切去其他账号原号继续审批（内存与耗电增加）"
+                        android:text="@string/gs_auto_approve_l2"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp" />
 
@@ -198,7 +281,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
-                        android:text="L3 · 全后台保活（退后台不暂停）\n退到后台不暂停 WebView 定时器且不回收（耗电最高，需在系统关闭本应用省电限制）"
+                        android:text="@string/gs_auto_approve_l3"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp" />
                 </RadioGroup>
@@ -229,7 +312,7 @@
                         android:id="@+id/gsTaskBoardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="主任务面板（跨账号简报）"
+                        android:text="@string/gs_task_board_title"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -239,7 +322,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="已关闭 · 不注入任务监听脚本，侧边栏不显示入口"
+                        android:text="@string/gs_task_board_sub_off"
                         android:textColor="@color/text_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -253,7 +336,7 @@
                     android:paddingRight="10dp"
                     android:paddingTop="5dp"
                     android:paddingBottom="5dp"
-                    android:text="已关闭"
+                    android:text="@string/gs_state_off"
                     android:textColor="@color/btn_gray_text"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />

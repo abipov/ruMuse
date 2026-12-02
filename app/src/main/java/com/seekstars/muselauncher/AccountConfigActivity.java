@@ -78,11 +78,12 @@ public class AccountConfigActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        store = new AccountsStore(this);
+        LocaleHelper.applyLanguage(store.getLanguage());
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_config);
 
         long id = getIntent().getLongExtra("account_id", -1L);
-        store = new AccountsStore(this);
         account = store.findById(id);
         if (account == null) {
             finish();

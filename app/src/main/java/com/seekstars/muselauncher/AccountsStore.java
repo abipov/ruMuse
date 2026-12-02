@@ -26,6 +26,7 @@ public class AccountsStore {
     private static final String KEY_AUTO_APPROVE = "auto_approve";
     private static final String KEY_AUTO_APPROVE_LEVEL = "auto_approve_level";
     private static final String KEY_TASK_BOARD_ENABLED = "task_board_enabled";
+    private static final String KEY_LANGUAGE = "app_language";
 
     private final KeyValueStore prefs;
     private final List<Account> accounts = new ArrayList<>();
@@ -239,5 +240,14 @@ public class AccountsStore {
 
     public synchronized void setTaskBoardEnabled(boolean enabled) {
         prefs.putBoolean(KEY_TASK_BOARD_ENABLED, enabled);
+    }
+
+    /** 界面语言偏好：system（跟随系统，默认）/ zh（简体中文）/ en（English） */
+    public synchronized String getLanguage() {
+        return LocaleHelper.normalize(prefs.getString(KEY_LANGUAGE, LocaleHelper.LANG_SYSTEM));
+    }
+
+    public synchronized void setLanguage(String language) {
+        prefs.putString(KEY_LANGUAGE, LocaleHelper.normalize(language));
     }
 }

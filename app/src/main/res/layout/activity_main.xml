@@ -67,7 +67,7 @@
                         android:layout_height="40dp"
                         android:layout_gravity="center"
                         android:background="@drawable/bg_rail_btn"
-                        android:contentDescription="主任务面板"
+                        android:contentDescription="@string/task_board_title"
                         android:src="@drawable/ic_tasks"
                         app:tint="@color/icon_primary" />
 
@@ -581,7 +581,7 @@
                     android:gravity="center"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="账号"
+                    android:text="@string/tab_accounts"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -595,7 +595,7 @@
                     android:gravity="center"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="任务"
+                    android:text="@string/tab_tasks"
                     android:textColor="@color/btn_gray_text"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -698,7 +698,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="暂无任务"
+                            android:text="@string/task_board_empty_summary"
                             android:textColor="@color/text_muted"
                             android:textSize="11.5sp" />
 
@@ -711,7 +711,7 @@
                             android:paddingRight="9dp"
                             android:paddingTop="4dp"
                             android:paddingBottom="4dp"
-                            android:text="全部清除"
+                            android:text="@string/task_board_clear_all"
                             android:textColor="@color/btn_gray_text"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -725,7 +725,7 @@
                         android:gravity="center"
                         android:lineSpacingExtra="3dp"
                         android:padding="22dp"
-                        android:text="在任意账号发起对话后，任务简报会出现在这里。\n点击任务可直达对应对话并自动移除。"
+                        android:text="@string/task_board_empty_hint"
                         android:textColor="@color/text_muted"
                         android:textSize="12sp" />
 
@@ -834,7 +834,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:text="全局设置"
+                    android:text="@string/gs_title"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -883,7 +883,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="各账号独立隔离存储 · 互不串数据"
+                    android:text="@string/drawer_footnote_short"
                     android:textColor="@color/text_muted"
                     android:textSize="10.5sp" />
 
