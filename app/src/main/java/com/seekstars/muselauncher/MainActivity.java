@@ -430,6 +430,7 @@ public class MainActivity extends AppCompatActivity {
         btnRailExpand.setOnClickListener(v -> drawerLayout.openDrawer(drawerContent));
         findViewById(R.id.btnTopMenu).setOnClickListener(v -> drawerLayout.openDrawer(drawerContent));
         findViewById(R.id.btnTopAdd).setOnClickListener(v -> addAccount());
+        findViewById(R.id.btnTopFullscreen).setOnClickListener(v -> enterFullscreen());
         btnCollapse.setOnClickListener(v -> drawerLayout.closeDrawer(drawerContent));
         btnThemeToggle.setOnClickListener(v -> setDarkTheme(!darkTheme, true));
         btnDrawerThemeToggle.setOnClickListener(v -> setDarkTheme(!darkTheme, true));
