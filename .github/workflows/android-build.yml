@@ -29,7 +29,12 @@ jobs:
       - name: Run unit tests and build debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest assembleDebug
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon testDebugUnitTest assembleDebug && exit 0
+            echo "Gradle attempt $attempt failed; retrying after Maven Central rate limit cooldown..."
+            sleep 25
+          done
+          exit 1
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
