@@ -1,4 +1,4 @@
-# Muse Launcher · Muse 多账号启动器
+# ruMuse · Muse Multi-Account Launcher
 
 <p align="center">
   <a href="#简体中文">简体中文</a> · <a href="#english">English</a>
@@ -26,7 +26,7 @@
 
 在桌面放一个 muse.ai 的「网页快捷方式」，点开是浏览器标签页：单账号、无隔离、切换登录要反复登出登入。
 
-Muse Launcher 用 AndroidX WebView 的 **Multi-Profile** 能力，给每个账号一套**完全独立**的 Cookie / localStorage / 存储空间：
+ruMuse 基于 AndroidX WebView 的 **Multi-Profile** 能力，给每个账号一套**完全独立**的 Cookie / localStorage / 存储空间：
 
 - 账号之间互不串数据，像一台手机开了 N 个互不相通的分身；
 - 登录状态持久保留，切回来还是登录态；
