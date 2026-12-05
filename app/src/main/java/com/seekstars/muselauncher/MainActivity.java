@@ -557,6 +557,37 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null && launchIntent != null && !shortcutIntent)
             handleLaunchExtras(launchIntent);
         if (shortcutIntent) consumeShortcutIntent(launchIntent);
+
+        // First-launch developer support prompt. Show once, then let the app run normally.
+        if (savedInstanceState == null && !shortcutIntent) {
+            mainHandler.post(this::showFirstLaunchSupportPrompt);
+        }
+    }
+
+    private void showFirstLaunchSupportPrompt() {
+        if (isFinishing() || isDestroyed()) return;
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("rumuse_first_launch", MODE_PRIVATE);
+        if (prefs.getBoolean("support_prompt_shown", false)) return;
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("ruMuse ❤️")
+                .setMessage("suport dev dengan cara klik ini yah 😊")
+                .setCancelable(false)
+                .setPositiveButton("KLIK", (d, which) -> {
+                    prefs.edit().putBoolean("support_prompt_shown", true).apply();
+                    Intent intent = new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://s.shopee.co.id/6L6XBf546v"));
+                    try {
+                        startActivity(intent);
+                    } catch (android.content.ActivityNotFoundException e) {
+                        Toast.makeText(this, "Tidak ada aplikasi untuk membuka link.", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .create();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("KLIK");
     }
 
     @Override
