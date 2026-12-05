@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Muse 登录器</string>
-    <string name="drawer_title">Muse 账号</string>
+    <string name="app_name">ruMuse</string>
+    <string name="drawer_title">ruMuse 账号</string>
     <string name="accounts_count_fmt">%d 个账号 · 相互隔离</string>
-    <string name="add_account">添加 Muse 账号</string>
+    <string name="add_account">添加 ruMuse 账号</string>
     <string name="add_account_sub">新开一个独立无痕的 muse.ai 页面</string>
     <string name="drawer_footnote">每个账号使用完全隔离的存储环境，登录后状态持久保留，账号之间互不串数据。</string>
     <string name="drawer_footnote_short">各账号独立隔离存储 · 互不串数据</string>
     <string name="status_logged">已登录 · 独立环境</string>
     <string name="status_not_logged">未登录 · 无痕环境</string>
-    <string name="empty_title">还没有 Muse 账号</string>
+    <string name="empty_title">还没有 ruMuse 账号</string>
     <string name="empty_sub">每个账号都是一个完全隔离的无痕环境</string>
-    <string name="empty_add">添加第一个 Muse 账号</string>
+    <string name="empty_add">添加第一个 ruMuse 账号</string>
     <string name="splash_name_fmt">%s</string>
     <string name="splash_sub">正在加载独立环境 · 数据互不相通</string>
     <string name="rename_hint">账号名称</string>
