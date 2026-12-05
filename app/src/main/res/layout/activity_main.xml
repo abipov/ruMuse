@@ -210,7 +210,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:layout_weight="1"
                 android:background="@color/chat_bg">
 
                 <!-- 账号 WebView 容器：每个账号一个独立 WebView，切换时换显示 -->
