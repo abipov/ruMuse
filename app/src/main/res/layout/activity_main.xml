@@ -56,6 +56,15 @@
                 </HorizontalScrollView>
 
                 <ImageButton
+                    android:id="@+id/btnTopFullscreen"
+                    android:layout_width="38dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_rail_btn"
+                    android:contentDescription="@string/cd_fullscreen"
+                    android:src="@drawable/ic_fullscreen"
+                    app:tint="@color/icon_primary" />
+
+                <ImageButton
                     android:id="@+id/btnTopAdd"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
