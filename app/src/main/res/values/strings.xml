@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Muse Launcher</string>
-    <string name="drawer_title">Muse Accounts</string>
+    <string name="app_name">ruMuse</string>
+    <string name="drawer_title">ruMuse Accounts</string>
     <string name="accounts_count_fmt">%d accounts · Isolated</string>
-    <string name="add_account">Add Muse Account</string>
+    <string name="add_account">Add ruMuse Account</string>
     <string name="add_account_sub">Open a new isolated private muse.ai session</string>
     <string name="drawer_footnote">Each account uses a fully isolated storage environment. Sessions persist independently with no shared data.</string>
     <string name="drawer_footnote_short">Isolated storage per account</string>
     <string name="status_logged">Signed in</string>
     <string name="status_not_logged">Not signed in</string>
-    <string name="empty_title">No Muse accounts yet</string>
+    <string name="empty_title">No ruMuse accounts yet</string>
     <string name="empty_sub">Each account runs in a completely isolated private environment</string>
-    <string name="empty_add">Add your first Muse account</string>
+    <string name="empty_add">Add your first ruMuse account</string>
     <string name="splash_name_fmt">%s</string>
     <string name="splash_sub">Loading isolated environment · Data stays separate</string>
     <string name="rename_hint">Account name</string>
