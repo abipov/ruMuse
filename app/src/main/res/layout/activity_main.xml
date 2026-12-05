@@ -16,11 +16,60 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
+            <!-- Top account switcher: horizontal, scrollable account strip -->
+            <LinearLayout
+                android:id="@+id/accountTopBar"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:background="@color/rail_bg">
+
+                <ImageButton
+                    android:id="@+id/btnTopMenu"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_rail_btn"
+                    android:contentDescription="@string/cd_expand"
+                    android:src="@drawable/ic_menu"
+                    app:tint="@color/icon_primary" />
+
+                <HorizontalScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:fillViewport="false"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+                    <LinearLayout
+                        android:id="@+id/accountTopStrip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="5dp"
+                        android:paddingEnd="5dp" />
+                </HorizontalScrollView>
+
+                <ImageButton
+                    android:id="@+id/btnTopAdd"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_rail_add"
+                    android:contentDescription="@string/cd_add"
+                    android:src="@drawable/ic_plus"
+                    app:tint="@color/blue" />
+            </LinearLayout>
+
+            <!-- Legacy vertical rail retained for compatibility, hidden in horizontal layout -->
             <!-- 左侧窄条（收起态账号列表） -->
             <LinearLayout
                 android:id="@+id/rail"
+                android:visibility="gone"
                 android:layout_width="56dp"
                 android:layout_height="match_parent"
                 android:background="@color/rail_bg"
@@ -158,8 +207,9 @@
             <!-- 主区：Muse 网页 -->
             <FrameLayout
                 android:id="@+id/mainContentArea"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:layout_weight="1"
                 android:background="@color/chat_bg">
 
