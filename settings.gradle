@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "MuseLauncher"
+rootProject.name = "ruMuse"
 include ':app'
