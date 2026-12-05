@@ -130,6 +130,7 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton btnDrawerThemeToggle;
     private ImageButton btnCollapse;
     private LinearLayout railAvatars;
+    private LinearLayout accountTopStrip;
     private LinearLayout accountList;
     private View searchBox;
     private ImageView searchIcon;
@@ -314,6 +315,7 @@ public class MainActivity extends AppCompatActivity {
         btnDrawerThemeToggle = findViewById(R.id.btnDrawerThemeToggle);
         btnCollapse = findViewById(R.id.btnCollapse);
         railAvatars = findViewById(R.id.railAvatars);
+        accountTopStrip = findViewById(R.id.accountTopStrip);
         accountList = findViewById(R.id.accountList);
         searchBox = findViewById(R.id.searchBox);
         searchIcon = findViewById(R.id.searchIcon);
@@ -426,6 +428,8 @@ public class MainActivity extends AppCompatActivity {
         }, 3500L);
 
         btnRailExpand.setOnClickListener(v -> drawerLayout.openDrawer(drawerContent));
+        findViewById(R.id.btnTopMenu).setOnClickListener(v -> drawerLayout.openDrawer(drawerContent));
+        findViewById(R.id.btnTopAdd).setOnClickListener(v -> addAccount());
         btnCollapse.setOnClickListener(v -> drawerLayout.closeDrawer(drawerContent));
         btnThemeToggle.setOnClickListener(v -> setDarkTheme(!darkTheme, true));
         btnDrawerThemeToggle.setOnClickListener(v -> setDarkTheme(!darkTheme, true));
@@ -1383,6 +1387,7 @@ public class MainActivity extends AppCompatActivity {
         fullscreen = true;
         store.setFullscreen(true);
         rail.setVisibility(View.GONE);
+        if (findViewById(R.id.accountTopBar) != null) findViewById(R.id.accountTopBar).setVisibility(View.GONE);
         edgeSwipe.setVisibility(View.VISIBLE);
         // 锁定抽屉，避免左缘手势先被抽屉拦截
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
@@ -1393,7 +1398,8 @@ public class MainActivity extends AppCompatActivity {
         if (!fullscreen) return;
         fullscreen = false;
         store.setFullscreen(false);
-        rail.setVisibility(View.VISIBLE);
+        rail.setVisibility(View.GONE);
+        if (findViewById(R.id.accountTopBar) != null) findViewById(R.id.accountTopBar).setVisibility(View.VISIBLE);
         edgeSwipe.setVisibility(View.GONE);
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
     }
@@ -3605,6 +3611,7 @@ public class MainActivity extends AppCompatActivity {
         if (railAvatars == null || accountList == null) return;
         Context tc = themedContext();
         railAvatars.removeAllViews();
+        if (accountTopStrip != null) accountTopStrip.removeAllViews();
         accountList.removeAllViews();
         String q = query();
         int shown = 0;
@@ -3612,6 +3619,7 @@ public class MainActivity extends AppCompatActivity {
             if (!matches(a, q)) continue;
             shown++;
             railAvatars.addView(makeRailAvatar(tc, a));
+            if (accountTopStrip != null) accountTopStrip.addView(makeTopAccountItem(tc, a));
             accountList.addView(makeDrawerRow(tc, a));
         }
         accCount.setText(getString(R.string.accounts_count_fmt, store.all().size()));
@@ -3918,6 +3926,48 @@ public class MainActivity extends AppCompatActivity {
     private void hideSplash() {
         webContainer.removeCallbacks(hideSplashRunnable);
         splash.setVisibility(View.GONE);
+    }
+
+    private View makeTopAccountItem(Context tc, Account a) {
+        boolean active = a.id == store.getCurrentId();
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(4), dp(2), dp(4), dp(2));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(58), dp(60));
+        ilp.leftMargin = dp(2);
+        ilp.rightMargin = dp(2);
+        item.setLayoutParams(ilp);
+
+        FrameLayout avatar = new FrameLayout(this);
+        GradientDrawable frame = new GradientDrawable();
+        frame.setShape(GradientDrawable.RECTANGLE);
+        frame.setCornerRadius(dp(13));
+        frame.setColor(active ? 0xFF123D49 : 0xFF182235);
+        frame.setStroke(active ? dp(2) : dp(1),
+                active ? 0xFF19C7D4 : 0xFF334155);
+        avatar.setBackground(frame);
+        item.addView(avatar, new LinearLayout.LayoutParams(dp(39), dp(39)));
+        avatar.addView(makeTile(tc, a, dp(32), 17f),
+                new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
+
+        TextView label = new TextView(this);
+        label.setText(a.name);
+        label.setTextColor(ContextCompat.getColor(tc,
+                active ? R.color.text_primary : R.color.text_muted));
+        label.setTextSize(9.5f);
+        label.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+        label.setGravity(Gravity.CENTER);
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = dp(2);
+        label.setLayoutParams(nlp);
+        item.addView(label);
+        item.setContentDescription(a.name);
+        item.setOnClickListener(v -> switchTo(a.id, true));
+        return item;
     }
 
     private View makeRailAvatar(Context tc, Account a) {
